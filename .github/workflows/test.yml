@@ -1,0 +1,56 @@
+name: Test SDK Ads
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: sdk-ads-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  example:
+    name: ${{ matrix.platform }} example
+    runs-on: ${{ matrix.runner }}
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - platform: Android
+            runner: ubuntu-latest
+          - platform: iOS
+            runner: macos-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Install Flutter
+        run: |
+          git clone --quiet --depth 1 --branch 3.44.9 https://github.com/flutter/flutter.git "$RUNNER_TEMP/flutter"
+          echo "$RUNNER_TEMP/flutter/bin" >> "$GITHUB_PATH"
+      - name: Fetch dependencies
+        run: |
+          flutter config --no-analytics
+          flutter pub get
+          cd example && flutter pub get
+      - name: Test Flutter interface
+        if: matrix.platform == 'Android'
+        run: |
+          flutter analyze
+          flutter test
+          cd example && flutter test
+      - name: Build Android and test result mapping
+        if: matrix.platform == 'Android'
+        working-directory: example
+        run: |
+          flutter build apk --debug
+          cd android
+          ./gradlew :sdk_ads:testDebugUnitTest
+      - name: Build for the iOS simulator
+        if: matrix.platform == 'iOS'
+        working-directory: example
+        run: flutter build ios --simulator --debug

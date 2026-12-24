@@ -1,0 +1,14 @@
+{
+  "pins" : [
+    {
+      "identity" : "sdkads-ios",
+      "kind" : "remoteSourceControl",
+      "location" : "https://github.com/localmiracle/sdkads-ios.git",
+      "state" : {
+        "revision" : "a37dbc57d7e42f81765fc117154ac4bacde61347",
+        "version" : "0.7.0"
+      }
+    }
+  ],
+  "version" : 2
+}
