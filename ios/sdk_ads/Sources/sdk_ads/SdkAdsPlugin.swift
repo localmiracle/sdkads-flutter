@@ -131,7 +131,10 @@ private final class Banner: NSObject, FlutterPlatformView, SDKAdsBannerViewDeleg
                 guard let self, let key = call.arguments as? String, !key.isEmpty else {
                     return result(FlutterError(code: "invalid_placement", message: "Missing banner placement.", details: nil))
                 }
-                self.banner.load(placement: key)
+                // UIKit can attach the platform view after Dart sends its first request.
+                self.banner.placement = key
+                self.banner.autoLoad = true
+                if self.banner.window != nil { self.banner.load(placement: key) }
                 result(nil)
             }
         }

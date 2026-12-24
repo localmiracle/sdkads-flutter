@@ -134,7 +134,11 @@ private class Banner(context: Context, id: Int, messenger: BinaryMessenger) : Pl
                 call.method != "load" -> result.notImplemented()
                 key.isNullOrBlank() -> result.error("invalid_placement", "Missing banner placement.", null)
                 else -> {
-                    banner.load(placement = key, listener = this)
+                    // Flutter can create a platform view before it has a window.
+                    banner.listener = this
+                    banner.placement = key
+                    banner.autoLoad = true
+                    if (banner.windowToken != null) banner.load(placement = key)
                     result.success(null)
                 }
             }
@@ -146,6 +150,7 @@ private class Banner(context: Context, id: Int, messenger: BinaryMessenger) : Pl
     override fun onNetwork(placement: String) { if (!disposed) channel.invokeMethod("network", placement) }
     override fun dispose() {
         disposed = true
+        banner.autoLoad = false
         banner.listener = null
         channel.setMethodCallHandler(null)
     }
