@@ -8,6 +8,14 @@ Native banners, interstitials, rewarded ads and app open ads on Android and iOS.
 
 Requires Flutter 3.41 or later, Dart 3.11+, Android API 26+ with Java 17, or iOS 15+ with Swift 5.9+. The example uses Flutter 3.44.9.
 
+Install the released package from [pub.dev](https://pub.dev/packages/sdk_ads) in your Flutter project.
+
+```sh
+flutter pub add sdk_ads
+```
+
+To pin the same release directly from GitHub, use this dependency instead.
+
 ```yaml
 dependencies:
   sdk_ads:
@@ -51,7 +59,19 @@ Future<void> startAds({
 }
 ```
 
-Create `SdkAdsConfig` with `publisherSite` (HTTPS), `configId`, `publicKey`, `bundleId` and `testMode: true` during development. The optional `appodealAppKey` does not install or start Appodeal. Test mode applies to SDK Ads. Configure any other network's test mode separately. Set `testMode: false` only for a production build.
+Example configuration for a development build:
+
+```dart
+const config = SdkAdsConfig(
+  publisherSite: String.fromEnvironment('PUBLISHER_SITE'),
+  configId: String.fromEnvironment('CONFIG_ID'),
+  publicKey: String.fromEnvironment('PUBLIC_KEY'),
+  bundleId: String.fromEnvironment('BUNDLE_ID'),
+  testMode: true,
+);
+```
+
+Use a verified HTTPS URL for the publisher site. The optional `appodealAppKey` does not install or start Appodeal. Test mode applies to SDK Ads. Configure any other network's test mode separately. Set `testMode: false` only for a production build.
 
 Initialization returns when the native SDK accepts the settings. It loads the signed configuration in the background. Use `await SdkAds.showDebugPanel()` on a visible screen to check delivery. Use `await SdkAds.nativeVersion` for the linked SDK version.
 
