@@ -6,6 +6,7 @@ import 'package:flutter/services.dart';
 import 'package:flutter/widgets.dart';
 
 part 'src/banner.dart';
+part 'src/interactive.dart';
 
 /// Public bootstrap parameters from the SDK Ads dashboard for **one** app.
 /// Do not pass an installation token or private signing key.
@@ -80,6 +81,7 @@ class SdkAdsResult {
 abstract final class SdkAds {
   static const _channel = MethodChannel('online.sdkads/flutter');
   static bool _showing = false;
+  static SdkAdsInteractiveListener? _interactive;
 
   /// Version of the linked native library.
   static Future<String> get nativeVersion async =>
@@ -111,6 +113,56 @@ abstract final class SdkAds {
 
   static Future<void> setPremium(bool value) =>
       _channel.invokeMethod<void>('premium', {'value': value});
+
+  /// Receives the events and rewards of interactive ads. Call it at every start of
+  /// the app: a reward that was not confirmed arrives again. Pass null to stop.
+  static Future<void> setInteractiveListener(
+    SdkAdsInteractiveListener? listener,
+  ) {
+    _interactive = listener;
+    _channel.setMethodCallHandler(listener == null ? null : _onInteractive);
+    return _channel.invokeMethod<void>('interactiveListener', {
+      'value': listener != null,
+    });
+  }
+
+  /// Call it after the player has received the reward with this [SdkAdsReward.id].
+  static Future<void> confirmReward(String id) => _channel.invokeMethod<void>(
+    'confirmReward',
+    {'value': _required(id, 'id')},
+  );
+
+  static Future<void> _onInteractive(MethodCall call) async {
+    final listener = _interactive;
+    if (call.method != 'interactive' || listener == null) return;
+    final event = (call.arguments as Map).cast<String, Object?>();
+    final placement = event['placement']! as String;
+    final reason = event['reason'] as String? ?? '';
+    switch (event['event']) {
+      case 'loaded':
+        listener.onAdLoaded(placement);
+      case 'failed':
+        listener.onAdFailed(placement, reason);
+      case 'shown':
+        listener.onAdShown(placement);
+      case 'interaction':
+        listener.onAdInteraction(placement);
+      case 'clicked':
+        listener.onAdClicked(placement);
+      case 'reward':
+        listener.onUserEarnedReward(
+          placement,
+          SdkAdsReward(
+            id: event['id']! as String,
+            type: event['type']! as String,
+            amount: event['amount']! as int,
+            test: event['test'] == true,
+          ),
+        );
+      case 'closed':
+        listener.onAdClosed(placement, reason);
+    }
+  }
 
   static Future<void> preload(String placement) => _channel.invokeMethod<void>(
     'preload',

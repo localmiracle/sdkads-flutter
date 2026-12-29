@@ -16,6 +16,8 @@ import online.sdkads.SDKAds
 import online.sdkads.SDKAdsBannerListener
 import online.sdkads.SDKAdsBannerView
 import online.sdkads.SDKAdsConfig
+import online.sdkads.SDKAdsInteractiveListener
+import online.sdkads.SDKAdsReward
 import online.sdkads.SDKAdsShowResult
 import java.util.concurrent.atomic.AtomicBoolean
 
@@ -29,10 +31,27 @@ internal fun encodeResult(value: SDKAdsShowResult): Map<String, Any?> = when (va
     )
 }
 
+/** Passes what happens to an interactive ad to Dart as one method with a map. */
+internal class InteractiveEvents(private val send: (Map<String, Any?>) -> Unit) : SDKAdsInteractiveListener {
+    override fun onAdLoaded(placement: String) = event("loaded", placement)
+    override fun onAdFailed(placement: String, reason: String) = event("failed", placement, "reason" to reason)
+    override fun onAdShown(placement: String) = event("shown", placement)
+    override fun onAdInteraction(placement: String) = event("interaction", placement)
+    override fun onAdClicked(placement: String) = event("clicked", placement)
+    override fun onUserEarnedReward(placement: String, reward: SDKAdsReward) = event(
+        "reward", placement, "id" to reward.id, "type" to reward.type, "amount" to reward.amount, "test" to reward.test,
+    )
+    override fun onAdClosed(placement: String, reason: String) = event("closed", placement, "reason" to reason)
+
+    private fun event(name: String, placement: String, vararg more: Pair<String, Any?>) =
+        send(mapOf("event" to name, "placement" to placement, *more))
+}
+
 class SdkAdsPlugin : FlutterPlugin, ActivityAware, MethodChannel.MethodCallHandler {
     private lateinit var channel: MethodChannel
     private lateinit var context: Context
     private var activity: Activity? = null
+    private var listening = false
 
     override fun onAttachedToEngine(binding: FlutterPlugin.FlutterPluginBinding) {
         context = binding.applicationContext
@@ -43,7 +62,15 @@ class SdkAdsPlugin : FlutterPlugin, ActivityAware, MethodChannel.MethodCallHandl
 
     override fun onDetachedFromEngine(binding: FlutterPlugin.FlutterPluginBinding) {
         channel.setMethodCallHandler(null)
+        listen(false)
         activity = null
+    }
+
+    private fun listen(on: Boolean) {
+        // Another Flutter engine may be the one that listens.
+        if (!on && !listening) return
+        listening = on
+        SDKAds.setInteractiveListener(if (on) InteractiveEvents { channel.invokeMethod("interactive", it) } else null)
     }
 
     override fun onAttachedToActivity(binding: ActivityPluginBinding) { activity = binding.activity }
@@ -80,6 +107,8 @@ class SdkAdsPlugin : FlutterPlugin, ActivityAware, MethodChannel.MethodCallHandl
                 "firebaseRevenue" -> SDKAds.setFirebaseAdRevenue(flag())
                 "premium" -> SDKAds.setUser(flag())
                 "userId" -> SDKAds.setUserId(string("value"))
+                "interactiveListener" -> listen(flag())
+                "confirmReward" -> SDKAds.confirmReward(string("value"))
                 "preload" -> SDKAds.preload(context, string("placement"))
                 "report" -> SDKAds.reportNetworkImpression(
                     string("placement"), requireNotNull(call.argument<Double>("revenue")),

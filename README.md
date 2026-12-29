@@ -1,6 +1,6 @@
 # SDK Ads for Flutter
 
-Native banners, interstitials, rewarded ads and app open ads on Android and iOS. Version **0.1.0** links SDK Ads **0.7.0** on both platforms.
+Native banners, interstitials, rewarded ads and app open ads on Android and iOS. Version **0.2.0** links SDK Ads **0.10.0** on both platforms.
 
 [Developer portal](https://sdkads.online/en/developers) · [Example app](https://github.com/localmiracle/sdkads-flutter/tree/main/example) · [Документация на русском](https://sdkads.online/developers)
 
@@ -21,7 +21,7 @@ dependencies:
   sdk_ads:
     git:
       url: https://github.com/localmiracle/sdkads-flutter.git
-      ref: 0.1.0
+      ref: 0.2.0
 ```
 
 **Android** — add this repository to the existing `allprojects.repositories` block in `android/build.gradle.kts`. If you manage repositories in settings, put it in `dependencyResolutionManagement.repositories` there. Set `minSdk = 26` or higher in the app module.
@@ -32,7 +32,7 @@ maven("https://sdkads.online/maven") {
 }
 ```
 
-**iOS** — set the Runner deployment target to 15.0 or higher for every configuration. Use Flutter's Swift Package Manager integration. It resolves [SDKAds](https://github.com/localmiracle/sdkads-ios) at 0.7.0. For a CocoaPods-only project, set `platform :ios, '15.0'` and add `pod 'SDKAds', :podspec => 'https://sdkads.online/sdk/ios/SDKAds.podspec'` inside the Runner target. Use that podspec only while its version is 0.7.0.
+**iOS** — set the Runner deployment target to 15.0 or higher for every configuration. Use Flutter's Swift Package Manager integration. It resolves [SDKAds](https://github.com/localmiracle/sdkads-ios) at 0.10.0. For a CocoaPods-only project, set `platform :ios, '15.0'` and add `pod 'SDKAds', :podspec => 'https://sdkads.online/sdk/ios/SDKAds.podspec'` inside the Runner target. Use that podspec only while its version is 0.10.0.
 
 Run `flutter pub get` and rebuild the native app. Hot reload alone cannot register the plugin.
 
@@ -90,6 +90,7 @@ SdkAdsBanner(
 Use the technical keys created in the dashboard. Preload before an expected break. Request only one fullscreen ad at a time, and handle platform errors without issuing a reward.
 
 ```dart
+// This placement only serves non-interactive ads.
 await SdkAds.preload(rewardKey);
 // Later, after the user requests a reward:
 final result = await SdkAds.showRewarded(rewardKey);
@@ -104,6 +105,25 @@ if (result.rewarded) {
 - If the external network truly has no fill, try `SdkAds.showAfterNetworkNoFill(key, rewarded: true)` for a rewarded slot or `rewarded: false` for an interstitial. Do this at most once.
 - For an external impression, call `SdkAds.reportNetworkImpression` once with the actual placement, revenue, currency and available network metadata. Zero is valid. Avoid duplicating native reporting or attributing simulated revenue.
 - `setPremium` and `setUserId` expose the corresponding native settings. Only use opaque identifiers suitable for the app's privacy policy.
+
+## Interactive ads
+
+For interactive ads, grant rewards only in `onUserEarnedReward`. The same game can also close with `result.rewarded == true`. Do not grant a second reward from the close result. Register the listener at every app start.
+
+```dart
+class Rewards extends SdkAdsInteractiveListener {
+  @override
+  void onUserEarnedReward(String placement, SdkAdsReward reward) async {
+    // Persist the grant and its unique ID together before confirming it.
+    await wallet.addOnce(reward.id, reward.amount);
+    await SdkAds.confirmReward(reward.id);
+  }
+}
+
+await SdkAds.setInteractiveListener(Rewards());
+```
+
+Implement `wallet.addOnce` in your app. It should succeed without crediting again if the ID has already been saved. If saving fails, leave the reward unconfirmed so the SDK can deliver it again with the same ID.
 
 ## Development
 

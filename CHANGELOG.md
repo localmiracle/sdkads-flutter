@@ -1,3 +1,8 @@
+## 0.2.0
+
+- Link SDK Ads 0.10.0 on Android and iOS.
+- Show interactive ads (games) in rewarded placements, with `setInteractiveListener` and `confirmReward`.
+
 ## 0.1.0
 
 - Connect a Flutter app to SDK Ads 0.7.0 on Android and iOS.

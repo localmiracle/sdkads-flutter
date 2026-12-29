@@ -7,11 +7,14 @@ private enum InputError: Error { case invalid }
 
 public final class SdkAdsPlugin: NSObject, FlutterPlugin {
     private var registrar: FlutterPluginRegistrar?
+    private var channel: FlutterMethodChannel?
+    private var events: InteractiveEvents?
 
     public static func register(with registrar: FlutterPluginRegistrar) {
         let channel = FlutterMethodChannel(name: "online.sdkads/flutter", binaryMessenger: registrar.messenger())
         let instance = SdkAdsPlugin()
         instance.registrar = registrar
+        instance.channel = channel
         registrar.addMethodCallDelegate(instance, channel: channel)
         registrar.register(BannerFactory(registrar.messenger()), withId: bannerType)
         registrar.publish(instance)
@@ -19,6 +22,15 @@ public final class SdkAdsPlugin: NSObject, FlutterPlugin {
 
     public func detachFromEngine(for registrar: FlutterPluginRegistrar) {
         self.registrar = nil
+        MainActor.assumeIsolated { listen(false) }
+        channel = nil
+    }
+
+    @MainActor private func listen(_ on: Bool) {
+        // Another Flutter engine may be the one that listens.
+        guard on || events != nil else { return }
+        events = on ? InteractiveEvents { [weak self] in self?.channel?.invokeMethod("interactive", arguments: $0) } : nil
+        SDKAds.setInteractiveListener(events)
     }
 
     public func handle(_ call: FlutterMethodCall, result: @escaping FlutterResult) {
@@ -60,6 +72,8 @@ public final class SdkAdsPlugin: NSObject, FlutterPlugin {
         case "firebaseRevenue": SDKAds.setFirebaseAdRevenue(try flag())
         case "premium": SDKAds.setUser(premium: try flag())
         case "userId": SDKAds.setUserId(try string("value"))
+        case "interactiveListener": listen(try flag())
+        case "confirmReward": SDKAds.confirmReward(try string("value"))
         case "preload": SDKAds.preload(try string("placement"))
         case "report":
             guard let amount = args["revenue"] as? Double else { throw InputError.invalid }
@@ -103,6 +117,26 @@ public final class SdkAdsPlugin: NSObject, FlutterPlugin {
         default: return result(FlutterMethodNotImplemented)
         }
         result(nil)
+    }
+}
+
+/// Passes what happens to an interactive ad to Dart as one method with a map.
+@MainActor private final class InteractiveEvents: SDKAdsInteractiveListener {
+    private let send: ([String: Any]) -> Void
+    init(_ send: @escaping ([String: Any]) -> Void) { self.send = send }
+
+    func onAdLoaded(placement: String) { event("loaded", placement) }
+    func onAdFailed(placement: String, reason: String) { event("failed", placement, ["reason": reason]) }
+    func onAdShown(placement: String) { event("shown", placement) }
+    func onAdInteraction(placement: String) { event("interaction", placement) }
+    func onAdClicked(placement: String) { event("clicked", placement) }
+    func onUserEarnedReward(placement: String, reward: SDKAdsReward) {
+        event("reward", placement, ["id": reward.id, "type": reward.type, "amount": reward.amount, "test": reward.test])
+    }
+    func onAdClosed(placement: String, reason: String) { event("closed", placement, ["reason": reason]) }
+
+    private func event(_ name: String, _ placement: String, _ more: [String: Any] = [:]) {
+        send(more.merging(["event": name, "placement": placement]) { $1 })
     }
 }
 

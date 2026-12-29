@@ -1,5 +1,5 @@
 group = "online.sdkads.sdk_ads"
-version = "0.1.0"
+version = "0.2.0"
 
 buildscript {
     val kotlinVersion = "2.3.20"
@@ -73,7 +73,7 @@ kotlin {
 }
 
 dependencies {
-    implementation("online.sdkads:android:0.7.0")
+    implementation("online.sdkads:android:0.10.0")
     testImplementation("org.jetbrains.kotlin:kotlin-test-junit5:2.3.20")
     testRuntimeOnly("org.junit.platform:junit-platform-launcher:1.12.2")
     testRuntimeOnly("org.junit.jupiter:junit-jupiter-engine:5.12.2")

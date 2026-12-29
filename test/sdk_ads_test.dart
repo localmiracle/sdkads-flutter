@@ -173,4 +173,42 @@ void main() {
     );
     expect(calls, isEmpty);
   });
+
+  test('delivers interactive events and confirms the reward', () async {
+    final listener = _Interactive();
+    await SdkAds.setInteractiveListener(listener);
+    expect(calls.single.arguments, {'value': true});
+    Future<void> event(Map<String, Object?> arguments) =>
+        messenger.handlePlatformMessage(
+          channel.name,
+          channel.codec.encodeMethodCall(MethodCall('interactive', arguments)),
+          (_) {},
+        );
+    await event({
+      'event': 'reward',
+      'placement': 'bonus',
+      'id': 'rw_1',
+      'type': 'coins',
+      'amount': 50,
+      'test': false,
+    });
+    await event({'event': 'closed', 'placement': 'bonus', 'reason': 'timeout'});
+    expect(listener.seen, ['bonus rw_1 coins 50', 'bonus timeout']);
+    await SdkAds.confirmReward('rw_1');
+    expect(calls.last.method, 'confirmReward');
+    await SdkAds.setInteractiveListener(null);
+    expect(calls.last.arguments, {'value': false});
+  });
+}
+
+class _Interactive extends SdkAdsInteractiveListener {
+  final seen = <String>[];
+
+  @override
+  void onUserEarnedReward(String placement, SdkAdsReward reward) =>
+      seen.add('$placement ${reward.id} ${reward.type} ${reward.amount}');
+
+  @override
+  void onAdClosed(String placement, String reason) =>
+      seen.add('$placement $reason');
 }
