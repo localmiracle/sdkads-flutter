@@ -25,7 +25,7 @@ jobs:
           - platform: iOS
             runner: macos-latest
           - platform: iPhone
-            runner: macos-15
+            runner: macos-15-intel
     steps:
       - uses: actions/checkout@v6
         with:
@@ -67,7 +67,33 @@ jobs:
       - name: Verify the native plugin on an iPhone simulator
         if: matrix.platform == 'iPhone'
         working-directory: example
-        timeout-minutes: 12
+        timeout-minutes: 18
         run: |
+          set -eo pipefail
           xcrun simctl bootstatus "$SIMULATOR_ID"
-          flutter test --no-pub -r expanded integration_test/plugin_integration_test.dart -d "$SIMULATOR_ID"
+          flutter build ios --simulator --debug --no-pub --target integration_test/simulator.dart
+          app=build/ios/iphonesimulator/Runner.app
+          bundle=$(/usr/libexec/PlistBuddy -c 'Print :CFBundleIdentifier' "$app/Info.plist")
+          xcrun simctl install "$SIMULATOR_ID" "$app"
+          data=$(xcrun simctl get_app_container "$SIMULATOR_ID" "$bundle" data)
+          report="$data/tmp/sdk-ads-results.json"
+          test ! -e "$report"
+          xcrun simctl launch "$SIMULATOR_ID" "$bundle"
+          for i in {1..120}; do
+            if [[ -s "$report" ]]; then break; fi
+            sleep 2
+          done
+          if [[ ! -s "$report" ]]; then
+            echo "::error::Timed out waiting for the Flutter integration test report"
+            xcrun simctl spawn "$SIMULATOR_ID" log show --last 4m --predicate 'process == "Runner"' | tail -80
+            exit 1
+          fi
+          python3 - "$report" <<'PY'
+          import json, sys
+          with open(sys.argv[1]) as f:
+              result = json.load(f)
+          for name, status in result["tests"].items():
+              print(f"{name}: {status}")
+          if not result["passed"] or len(result["tests"]) < 2 or set(result["tests"].values()) != {"success"}:
+              sys.exit("Flutter integration tests failed or returned incomplete results")
+          PY
