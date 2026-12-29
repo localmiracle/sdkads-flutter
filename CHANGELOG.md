@@ -1,3 +1,8 @@
+## 0.2.1
+
+- Update both native SDKs to 0.10.1 to fix MRAID initialization, visibility events and closing interactive ads.
+- Support user-initiated playback of packaged video in interactive ads. The Dart API is unchanged.
+
 ## 0.2.0
 
 - Link SDK Ads 0.10.0 on Android and iOS.

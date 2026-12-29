@@ -8,7 +8,7 @@ class RunnerTests: XCTestCase {
         let call = FlutterMethodCall(methodName: "version", arguments: nil)
         let reply = expectation(description: "Native library version")
         plugin.handle(call) { result in
-            XCTAssertEqual(result as? String, "0.10.0")
+            XCTAssertEqual(result as? String, "0.10.1")
             reply.fulfill()
         }
         waitForExpectations(timeout: 1)

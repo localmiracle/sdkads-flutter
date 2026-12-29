@@ -1,6 +1,6 @@
 # SDK Ads for Flutter
 
-Native banners, interstitials, rewarded ads and app open ads on Android and iOS. Version **0.2.0** links SDK Ads **0.10.0** on both platforms.
+Native banners, interstitials, rewarded ads and app open ads on Android and iOS. Version **0.2.1** links SDK Ads **0.10.1** on both platforms.
 
 [Developer portal](https://sdkads.online/en/developers) · [Example app](https://github.com/localmiracle/sdkads-flutter/tree/main/example) · [Документация на русском](https://sdkads.online/developers)
 
@@ -21,7 +21,7 @@ dependencies:
   sdk_ads:
     git:
       url: https://github.com/localmiracle/sdkads-flutter.git
-      ref: 0.2.0
+      ref: 0.2.1
 ```
 
 **Android** — add this repository to the existing `allprojects.repositories` block in `android/build.gradle.kts`. If you manage repositories in settings, put it in `dependencyResolutionManagement.repositories` there. Set `minSdk = 26` or higher in the app module.
@@ -32,7 +32,13 @@ maven("https://sdkads.online/maven") {
 }
 ```
 
-**iOS** — set the Runner deployment target to 15.0 or higher for every configuration. Use Flutter's Swift Package Manager integration. It resolves [SDKAds](https://github.com/localmiracle/sdkads-ios) at 0.10.0. For a CocoaPods-only project, set `platform :ios, '15.0'` and add `pod 'SDKAds', :podspec => 'https://sdkads.online/sdk/ios/SDKAds.podspec'` inside the Runner target. Use that podspec only while its version is 0.10.0.
+**iOS** — set the Runner deployment target to 15.0 or higher for every configuration. Use Flutter's Swift Package Manager integration. It resolves [SDKAds](https://github.com/localmiracle/sdkads-ios) at 0.10.1. For a CocoaPods-only project, set `platform :ios, '15.0'` and add this line inside the Runner target:
+
+```ruby
+pod 'SDKAds', :podspec => 'https://sdkads.online/sdk/ios/0.10.1/SDKAds.podspec'
+```
+
+If you are staying on `sdk_ads` 0.2.0, use the [0.10.0 podspec](https://sdkads.online/sdk/ios/0.10.0/SDKAds.podspec) instead.
 
 Run `flutter pub get` and rebuild the native app. Hot reload alone cannot register the plugin.
 
