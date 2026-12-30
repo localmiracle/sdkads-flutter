@@ -172,6 +172,8 @@ abstract final class SdkAds {
   static Future<void> showDebugPanel() =>
       _channel.invokeMethod<void>('diagnostics');
 
+  /// Shows an interstitial, including playable games. This placement never
+  /// grants a reward, even when the player completes a game.
   static Future<SdkAdsResult> showInterstitial(String placement) =>
       _show('interstitial', placement);
 

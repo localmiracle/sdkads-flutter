@@ -174,16 +174,49 @@ void main() {
     expect(calls, isEmpty);
   });
 
+  Future<void> event(Map<String, Object?> arguments) =>
+      messenger.handlePlatformMessage(
+        channel.name,
+        channel.codec.encodeMethodCall(MethodCall('interactive', arguments)),
+        (_) {},
+      );
+
+  test('a playable interstitial reports events without a reward', () async {
+    final listener = _Interactive();
+    await SdkAds.setInteractiveListener(listener);
+    addTearDown(() => SdkAds.setInteractiveListener(null));
+    final pending = Completer<Object?>();
+    response = pending.future;
+    final show = SdkAds.showInterstitial('break');
+    expect(calls.last.method, 'interstitial');
+    expect(calls.last.arguments, {'placement': 'break'});
+    await event({'event': 'shown', 'placement': 'break'});
+    await event({'event': 'interaction', 'placement': 'break'});
+    await event({
+      'event': 'closed',
+      'placement': 'break',
+      'reason': 'completed',
+    });
+    pending.complete({'outcome': 'finished', 'deliveryId': 'game-1'});
+    final result = await show;
+    expect(result.outcome, SdkAdsOutcome.finished);
+    expect(result.rewarded, isFalse);
+    expect(result.deliveryId, 'game-1');
+    expect(listener.seen, [
+      'break shown',
+      'break interaction',
+      'break completed',
+    ]);
+    expect(calls.map((call) => call.method), [
+      'interactiveListener',
+      'interstitial',
+    ]);
+  });
+
   test('delivers interactive events and confirms the reward', () async {
     final listener = _Interactive();
     await SdkAds.setInteractiveListener(listener);
     expect(calls.single.arguments, {'value': true});
-    Future<void> event(Map<String, Object?> arguments) =>
-        messenger.handlePlatformMessage(
-          channel.name,
-          channel.codec.encodeMethodCall(MethodCall('interactive', arguments)),
-          (_) {},
-        );
     await event({
       'event': 'reward',
       'placement': 'bonus',
@@ -203,6 +236,12 @@ void main() {
 
 class _Interactive extends SdkAdsInteractiveListener {
   final seen = <String>[];
+
+  @override
+  void onAdShown(String placement) => seen.add('$placement shown');
+
+  @override
+  void onAdInteraction(String placement) => seen.add('$placement interaction');
 
   @override
   void onUserEarnedReward(String placement, SdkAdsReward reward) =>

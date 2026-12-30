@@ -9,7 +9,7 @@ void main() {
   testWidgets('links the real SDK and rejects config for another app', (
     _,
   ) async {
-    expect(await SdkAds.nativeVersion, '0.10.1');
+    expect(await SdkAds.nativeVersion, '0.11.1');
     await expectLater(
       SdkAds.initialize(
         const SdkAdsConfig(

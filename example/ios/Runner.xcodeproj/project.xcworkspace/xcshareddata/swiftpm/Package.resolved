@@ -5,8 +5,8 @@
       "kind" : "remoteSourceControl",
       "location" : "https://github.com/localmiracle/sdkads-ios.git",
       "state" : {
-        "revision" : "0bd342e1c3c9a93adbceaa625aba624819d60acd",
-        "version" : "0.10.1"
+        "revision" : "90300eb045cdd7a98dad4fed8d3348f4e729b04f",
+        "version" : "0.11.1"
       }
     }
   ],

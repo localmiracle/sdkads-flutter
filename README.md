@@ -1,6 +1,6 @@
 # SDK Ads for Flutter
 
-Native banners, interstitials, rewarded ads and app open ads on Android and iOS. Version **0.2.1** links SDK Ads **0.10.1** on both platforms.
+Native banners, interstitials, rewarded ads and app open ads on Android and iOS. Version **0.2.2** links SDK Ads **0.11.1** on both platforms.
 
 [Developer portal](https://sdkads.online/en/developers) · [Example app](https://github.com/localmiracle/sdkads-flutter/tree/main/example) · [Документация на русском](https://sdkads.online/developers)
 
@@ -21,7 +21,7 @@ dependencies:
   sdk_ads:
     git:
       url: https://github.com/localmiracle/sdkads-flutter.git
-      ref: 0.2.1
+      ref: 0.2.2
 ```
 
 **Android** — add this repository to the existing `allprojects.repositories` block in `android/build.gradle.kts`. If you manage repositories in settings, put it in `dependencyResolutionManagement.repositories` there. Set `minSdk = 26` or higher in the app module.
@@ -32,13 +32,13 @@ maven("https://sdkads.online/maven") {
 }
 ```
 
-**iOS** — set the Runner deployment target to 15.0 or higher for every configuration. Use Flutter's Swift Package Manager integration. It resolves [SDKAds](https://github.com/localmiracle/sdkads-ios) at 0.10.1. For a CocoaPods-only project, set `platform :ios, '15.0'` and add this line inside the Runner target:
+**iOS** — set the Runner deployment target to 15.0 or higher for every configuration. Use Flutter's Swift Package Manager integration. It resolves [SDKAds](https://github.com/localmiracle/sdkads-ios) at 0.11.1. For a CocoaPods-only project, set `platform :ios, '15.0'` and add this line inside the Runner target:
 
 ```ruby
-pod 'SDKAds', :podspec => 'https://sdkads.online/sdk/ios/0.10.1/SDKAds.podspec'
+pod 'SDKAds', :podspec => 'https://sdkads.online/sdk/ios/0.11.1/SDKAds.podspec'
 ```
 
-If you are staying on `sdk_ads` 0.2.0, use the [0.10.0 podspec](https://sdkads.online/sdk/ios/0.10.0/SDKAds.podspec) instead.
+When upgrading a CocoaPods project, update the podspec URL above and run `pod update SDKAds sdk_ads` in the `ios` directory after `flutter pub get`. Earlier plugin versions need their matching podspec for [0.2.1](https://sdkads.online/sdk/ios/0.10.1/SDKAds.podspec) or [0.2.0](https://sdkads.online/sdk/ios/0.10.0/SDKAds.podspec).
 
 Run `flutter pub get` and rebuild the native app. Hot reload alone cannot register the plugin.
 
@@ -114,7 +114,9 @@ if (result.rewarded) {
 
 ## Interactive ads
 
-For interactive ads, grant rewards only in `onUserEarnedReward`. The same game can also close with `result.rewarded == true`. Do not grant a second reward from the close result. Register the listener at every app start.
+To show a [playable interstitial](https://sdkads.online/en/docs#games), select a game in an interstitial campaign and call `await SdkAds.showInterstitial(key)` as usual. The game and the countdown to the close button start when the ad becomes visible. Completing the game in this format does not earn a reward.
+
+For interactive rewarded ads, grant rewards only in `onUserEarnedReward`. The same game can also close with `result.rewarded == true`. Do not grant a second reward from the close result. Register the listener at every app start.
 
 ```dart
 class Rewards extends SdkAdsInteractiveListener {

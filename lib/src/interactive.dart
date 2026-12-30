@@ -20,7 +20,8 @@ class SdkAdsReward {
 }
 
 /// What happens to an interactive ad. Override the methods you need.
-/// A reward comes before [onAdClosed].
+/// A rewarded game can grant a reward before [onAdClosed]. Interstitial
+/// games report their events without granting a reward.
 abstract class SdkAdsInteractiveListener {
   /// The game is loaded and is about to be shown.
   void onAdLoaded(String placement) {}

@@ -1,6 +1,6 @@
 name: sdk_ads
 description: Native SDK Ads banners, interstitials, rewarded ads and app open ads for Flutter on Android and iOS, with network handoff and test mode.
-version: 0.2.1
+version: 0.2.2
 homepage: https://sdkads.online/en/developers
 repository: https://github.com/localmiracle/sdkads-flutter
 issue_tracker: https://github.com/localmiracle/sdkads-flutter/issues

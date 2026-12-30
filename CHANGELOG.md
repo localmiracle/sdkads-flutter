@@ -1,3 +1,9 @@
+## 0.2.2
+
+- Link SDK Ads 0.11.1 on Android and iOS. The Dart API is unchanged.
+- Show playable ads without rewards through `SdkAds.showInterstitial`. The game and close timer start when the ad appears.
+- Fix an Android crash when the app goes into the background while a game video is open.
+
 ## 0.2.1
 
 - Update both native SDKs to 0.10.1 to fix MRAID initialization, visibility events and closing interactive ads.
