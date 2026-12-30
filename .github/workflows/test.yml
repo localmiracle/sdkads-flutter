@@ -15,7 +15,7 @@ jobs:
   example:
     name: ${{ matrix.platform }} example
     runs-on: ${{ matrix.runner }}
-    timeout-minutes: 30
+    timeout-minutes: 40
     strategy:
       fail-fast: false
       matrix:
@@ -67,7 +67,7 @@ jobs:
       - name: Verify the native plugin on an iPhone simulator
         if: matrix.platform == 'iPhone'
         working-directory: example
-        timeout-minutes: 18
+        timeout-minutes: 25
         run: |
           set -eo pipefail
           xcrun simctl bootstatus "$SIMULATOR_ID"
@@ -75,17 +75,29 @@ jobs:
           app=build/ios/iphonesimulator/Runner.app
           bundle=$(/usr/libexec/PlistBuddy -c 'Print :CFBundleIdentifier' "$app/Info.plist")
           xcrun simctl install "$SIMULATOR_ID" "$app"
-          data=$(xcrun simctl get_app_container "$SIMULATOR_ID" "$bundle" data)
-          report="$data/tmp/sdk-ads-results.json"
-          test ! -e "$report"
-          xcrun simctl launch "$SIMULATOR_ID" "$bundle"
-          for i in {1..120}; do
-            if [[ -s "$report" ]]; then break; fi
-            sleep 2
+          # A cold simulator can return a PID without ever starting Dart.
+          # Only retry a missing report. A failed test always fails this job.
+          report=""
+          for attempt in 1 2; do
+            data=$(xcrun simctl get_app_container "$SIMULATOR_ID" "$bundle" data)
+            test -z "$(find "$data" -name sdk-ads-results.json -print -quit)"
+            log="$RUNNER_TEMP/sdk-ads-$attempt"
+            xcrun simctl launch --terminate-running-process --stdout="$log.out" --stderr="$log.err" "$SIMULATOR_ID" "$bundle" --enable-checked-mode --verify-entry-points
+            for i in {1..90}; do
+              report=$(find "$data" -name sdk-ads-results.json -type f -size +0c -print -quit)
+              if [[ -n "$report" ]]; then break; fi
+              sleep 2
+            done
+            if [[ -n "$report" ]]; then break; fi
+            echo "::warning::No Flutter report on launch $attempt"
+            for file in "$log.out" "$log.err"; do
+              if [[ -f "$file" ]]; then
+                grep -Ei 'error|exception|assertion|failed|fatal|testWidgets' "$file" | tail -50 || true
+              fi
+            done
           done
           if [[ ! -s "$report" ]]; then
             echo "::error::Timed out waiting for the Flutter integration test report"
-            xcrun simctl spawn "$SIMULATOR_ID" log show --last 4m --predicate 'process == "Runner"' | tail -80
             exit 1
           fi
           python3 - "$report" <<'PY'
